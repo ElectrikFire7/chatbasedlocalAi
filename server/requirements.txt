@@ -4,3 +4,7 @@ pymongo
 python-dotenv
 argon2-cffi
 ollama
+ddgs
+httpx
+pypdf
+python-multipart

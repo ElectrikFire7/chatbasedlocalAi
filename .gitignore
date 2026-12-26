@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.image_secret
 
 # Python
 __pycache__/

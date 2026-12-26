@@ -13,6 +13,7 @@ class PromptRequest(BaseModel):
     userId: str
     chatSessionId: str | None = None  # omit/null for the first prompt of a new chat
     prompt: str = Field(min_length=1)
+    attachmentIds: list[str] = Field(default=[], max_length=5)
 
 
 class PromptResponse(BaseModel):
@@ -33,7 +34,8 @@ def prompt(body: PromptRequest):
     user_id = _oid(body.userId, "userId")
     session_id = _oid(body.chatSessionId, "chatSessionId") if body.chatSessionId else None
     try:
-        return chat_service.handle_prompt(user_id, session_id, body.prompt)
+        files = [_oid(i, "attachmentId") for i in body.attachmentIds]
+        return chat_service.handle_prompt(user_id, session_id, body.prompt, files)
     except NotFoundError as e:
         raise HTTPException(404, str(e))
     except ConnectionError:

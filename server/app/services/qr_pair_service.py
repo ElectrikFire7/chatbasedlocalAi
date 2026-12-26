@@ -5,10 +5,13 @@ from app.core.errors import NotFoundError
 from app.database.connection import client, db
 from app.entities import chat_session, qr_pair
 from app.entities.qr_pair import QRPair
+from app.services import attachment_service
 
 
-def add_qr_pair(session_id: ObjectId, query: str, reply: str) -> QRPair:
-    """Increment the session counter and insert the pair in one transaction.
+def add_qr_pair(
+    session_id: ObjectId, query: str, reply: str, attachment_ids: list[ObjectId] | None = None
+) -> QRPair:
+    """Increment the session counter, insert the pair and link its files in one transaction.
 
     Both writes commit or roll back together. Concurrent calls on the same
     session conflict on the counter update; with_transaction retries them, so
@@ -34,6 +37,7 @@ def add_qr_pair(session_id: ObjectId, query: str, reply: str) -> QRPair:
             pair.model_dump(by_alias=True, exclude={"id"}), session=s
         )
         pair.id = result.inserted_id
+        attachment_service.link(session["userId"], attachment_ids, session_id, pair.chatIndex, session=s)
         return pair
 
     with client.start_session() as s:

@@ -1,21 +1,17 @@
-import os
-from ollama import Client
+"""Manual check of the web search tool: python tests/search_test.py (uses server/.env)."""
 
-API_KEY = "your_ollama_api_key"
+import sys
+from pathlib import Path
 
-client = Client(
-    host="https://ollama.com",
-    headers={
-        "Authorization": f"Bearer {API_KEY}"
-    }
-)
+from dotenv import load_dotenv
 
-results = client.web_search(
-    query="Latest FastAPI documentation",
-    max_results=5
-)
+SERVER = Path(__file__).resolve().parents[1] / "server"
+load_dotenv(SERVER / ".env")
+sys.path.insert(0, str(SERVER))
 
-for result in results.results:
-    print(f"\nTitle: {result.title}")
-    print(f"URL: {result.url}")
-    print(f"Content: {result.content}")
+from app.llm.tools import build_tools  # noqa: E402
+
+tools = build_tools("")
+if not tools:
+    sys.exit("No search provider is configured (SEARCH_PROVIDERS)")
+print(tools["web_search"]("Latest FastAPI documentation"))

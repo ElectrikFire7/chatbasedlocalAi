@@ -7,7 +7,7 @@ from app.core.errors import EmailAlreadyExistsError, NotFoundError
 from app.database.connection import client, db
 from app.entities import user
 from app.entities.user import User
-from app.services import chat_session_service
+from app.services import attachment_service, chat_session_service
 
 _hasher = PasswordHasher()
 
@@ -61,6 +61,8 @@ def delete_user(user_id: ObjectId) -> None:
         if result.deleted_count == 0:
             raise NotFoundError("User not found")
         chat_session_service.delete_sessions_of_user(user_id, session=s)
+        return attachment_service.delete_records({"userId": user_id}, session=s)
 
     with client.start_session() as s:
-        s.with_transaction(txn)
+        file_ids = s.with_transaction(txn)
+    attachment_service.delete_files(file_ids)

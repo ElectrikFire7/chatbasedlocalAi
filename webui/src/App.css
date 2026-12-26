@@ -221,6 +221,11 @@ button:disabled {
 }
 
 /* markdown inside bot replies */
+.markdown img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
 .markdown > :first-child {
   margin-top: 0;
 }
@@ -381,6 +386,109 @@ button:disabled {
   font-weight: 600;
 }
 
+/* ---- files ---- */
+.composer-status {
+  padding: 8px max(24px, calc(50% - 380px)) 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.composer-status p {
+  margin: 0 0 4px;
+}
+
+.composer button.attach {
+  background: transparent;
+  color: var(--accent);
+}
+
+.files-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.files-panel {
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--accent);
+}
+
+.files-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.files-header button,
+.file-delete {
+  background: none;
+  border: none;
+  padding: 0 4px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.file-delete {
+  color: var(--danger);
+}
+
+.files-panel ul {
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.files-panel li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--accent-dim);
+  border-radius: 6px;
+}
+
+.files-panel li > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.files-panel li.out .file-name {
+  color: var(--muted);
+}
+
+.file-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.file-note,
+.files-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.files-hint {
+  padding: 0 12px;
+}
+
 /* ---- phones ---- */
 @media (max-width: 768px) {
   .home,
@@ -417,6 +525,19 @@ button:disabled {
     width: calc(100% - 32px);
     max-width: 340px;
     padding: 22px;
+  }
+
+  .files-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    z-index: 20;
+    width: min(82vw, 300px);
+  }
+
+  .composer-status {
+    padding: 8px 12px 0;
   }
 
   .messages {

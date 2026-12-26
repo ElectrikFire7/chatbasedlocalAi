@@ -1,5 +1,5 @@
 ﻿import { useDispatch, useSelector } from 'react-redux'
-import { newChat, openSession } from '../store/chatSlice'
+import { newChat, openSession, removeSession } from '../store/chatSlice'
 import { deleteSession as deleteApi } from '../api'
 import { logout } from '../store/userSlice'
 
@@ -46,6 +46,7 @@ export default function Sidebar({ onNavigate }) {
                     
                     // Remove from local state and update UI immediately
                     dispatch(removeSession(s.chatSessionId))
+                    if (s.chatSessionId === activeSessionId) dispatch(newChat())
                     
                     console.log(`Deleted session: ${s.name}`)
                   } catch (error) {

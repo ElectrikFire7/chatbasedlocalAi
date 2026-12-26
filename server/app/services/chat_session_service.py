@@ -5,6 +5,7 @@ from app.core.errors import NotFoundError
 from app.database.connection import client, db
 from app.entities import chat_session, qr_pair, user
 from app.entities.chat_session import ChatSession
+from app.services import attachment_service
 
 
 def create_session(user_id: ObjectId, name: str = "New chat") -> ChatSession:
@@ -44,16 +45,18 @@ def update_compressed_context(session_id: ObjectId, compressed_context: str) -> 
 
 
 def delete_session(session_id: ObjectId) -> None:
-    """Delete a session and all of its QR pairs atomically."""
+    """Delete a session with its QR pairs atomically, then its files."""
 
     def txn(s):
         result = db[chat_session.COLLECTION].delete_one({"_id": session_id}, session=s)
         if result.deleted_count == 0:
             raise NotFoundError("Chat session not found")
         db[qr_pair.COLLECTION].delete_many({"chatSessionId": session_id}, session=s)
+        return attachment_service.delete_records({"chatSessionId": session_id}, session=s)
 
     with client.start_session() as s:
-        s.with_transaction(txn)
+        file_ids = s.with_transaction(txn)
+    attachment_service.delete_files(file_ids)
 
 
 def delete_sessions_of_user(user_id: ObjectId, session=None) -> None:
@@ -65,4 +68,3 @@ def delete_sessions_of_user(user_id: ObjectId, session=None) -> None:
     if ids:
         db[qr_pair.COLLECTION].delete_many({"chatSessionId": {"$in": ids}}, session=session)
         db[chat_session.COLLECTION].delete_many({"_id": {"$in": ids}}, session=session)
-

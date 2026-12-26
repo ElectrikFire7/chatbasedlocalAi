@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import date
 
 from ollama import Client
 
@@ -25,13 +26,18 @@ class Agent:
         self.client = Client(host=config.OLLAMA_BASE_URL, timeout=config.OLLAMA_TIMEOUT)
         self.system_prompt = system_prompt
         self.history: list[dict] = list(history) if history else []
+        self.images: list[str] = []  # image addresses the last reply may show, as img:1, img:2, ...
 
-    def _messages(self, prompt: str) -> list[dict]:
-        messages = []
-        if self.system_prompt:
-            messages.append({"role": "system", "content": self.system_prompt})
+    def _messages(self, prompt: str, files: str = "", file_images: list[bytes] | None = None) -> list[dict]:
+        # read on every call, so a long-running server doesn't keep yesterday's date
+        today = f"Today's date is {date.today():%A, %d %B %Y}."
+        system = f"{self.system_prompt}\n\n{today}" if self.system_prompt else today
+        messages = [{"role": "system", "content": system}]
         messages.extend(self.history)
-        messages.append({"role": "user", "content": prompt})
+        message = {"role": "user", "content": f"{prompt}\n\n{files}" if files else prompt}
+        if file_images:
+            message["images"] = file_images
+        messages.append(message)
         return messages
 
     def _chat(self, messages: list[dict], stream: bool, tools: list | None = None):
@@ -45,15 +51,18 @@ class Agent:
             keep_alive=config.OLLAMA_KEEP_ALIVE,
         )
 
-    def run(self, prompt: str, use_tools: bool = True) -> str:
+    def run(
+        self, prompt: str, use_tools: bool = True, files: str = "", file_images: list[bytes] | None = None
+    ) -> str:
         """Send a prompt, return the full reply and remember the exchange.
 
-        With web tools enabled (OLLAMA_API_KEY set), the model may call web_search (and
+        With web tools enabled (a search provider configured), the model may call web_search (and
         web_fetch, if the prompt contains a URL) for up to MAX_TOOL_ROUNDS rounds first.
         Only the final question/answer is kept in history, not the tool traffic.
         """
-        tools = tools_module.build_tools(self.client, prompt) if use_tools else {}
-        messages = self._messages(prompt)
+        self.images.clear()
+        tools = tools_module.build_tools(prompt, self.images) if use_tools else {}
+        messages = self._messages(prompt, files, file_images)
         if tools and messages[0]["role"] == "system":
             messages[0] = {**messages[0], "content": messages[0]["content"] + tools_module.TOOL_INSTRUCTIONS}
         elif tools:
